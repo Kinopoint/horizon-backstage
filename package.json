@@ -5,17 +5,20 @@
   "type": "module",
   "scripts": {
     "media:build": "bash scripts/optimize-media.sh",
+    "site:metadata": "node scripts/write-site-metadata.mjs",
     "share-pages:build": "node scripts/write-share-pages.mjs",
+    "release:build": "npm run site:metadata && npm run share-pages:build",
+    "deploy:build": "node scripts/build-deploy-artifact.mjs",
     "test": "node --test tests/*.test.mjs",
-    "verify": "node scripts/verify-site.mjs"
+    "test:ui": "playwright test",
+    "verify": "node scripts/verify-site.mjs",
+    "check": "npm run release:build && npm test && npm run verify && npm run test:ui"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "wrangler": "^4.113.0"
-  },
-  "overrides": {
-    "sharp": "^0.35.0"
+    "@playwright/test": "^1.62.1",
+    "wrangler": "^4.120.1"
   }
 }

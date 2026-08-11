@@ -1,8 +1,9 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const productionRoot = 'https://kinopoint.github.io/horizon-backstage/';
 const gallery = JSON.parse(await readFile('assets/data/gallery.json', 'utf8'));
+const site = JSON.parse(await readFile('assets/data/site.json', 'utf8'));
+const productionRoot = site.productionRoot;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -34,7 +35,9 @@ for (const item of gallery) {
     description: item.description,
     contentUrl,
     thumbnailUrl: previewUrl,
-    uploadDate: item.capturedAt,
+    dateCreated: item.capturedAt,
+    uploadDate: site.lastModified,
+    encodingFormat: item.type === 'video' ? 'video/mp4' : 'image/jpeg',
     width: item.width,
     height: item.height,
     isPartOf: {
@@ -44,12 +47,16 @@ for (const item of gallery) {
     },
     about: {
       '@type': 'Event',
-      name: 'Horizon Festival Ballybunion 2026',
-      startDate: '2026-07-10',
-      endDate: '2026-07-12'
+      name: site.eventName,
+      startDate: site.eventStart,
+      endDate: site.eventEnd,
+      eventStatus: 'https://schema.org/EventCompleted'
     }
   };
-  if (item.type === 'video') structuredData.duration = `PT${Math.round(item.duration)}S`;
+  if (item.type === 'video') {
+    structuredData.duration = `PT${Math.round(item.duration)}S`;
+    structuredData.embedUrl = canonical;
+  }
 
   const videoMeta = item.type === 'video'
     ? `
@@ -73,7 +80,7 @@ for (const item of gallery) {
   <meta name="theme-color" content="#04342c">
   <link rel="canonical" href="${escapeHtml(canonical)}">
   <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=9">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=${site.cacheVersion}">
   <meta property="og:type" content="${item.type === 'video' ? 'video.other' : 'article'}">
   <meta property="og:site_name" content="Horizon Backstage">
   <meta property="og:title" content="${escapeHtml(item.title)}">
@@ -94,7 +101,7 @@ for (const item of gallery) {
   <main class="share-page-main">
     <div class="share-page-media">${mediaMarkup}</div>
     <div class="share-page-copy">
-      <p class="eyebrow dark">${escapeHtml(item.dayLabel)} · ${escapeHtml(item.dayDate)}</p>
+      <p class="eyebrow dark">${escapeHtml(item.dayLabel)} · ${escapeHtml(item.dayDate)}${item.fileNumber ? ` · File ${escapeHtml(item.fileNumber)}` : ''}</p>
       <h1>${escapeHtml(item.title)}</h1>
       <p>${escapeHtml(item.description)}</p>
       <a class="button button-primary" href="${escapeHtml(galleryUrl)}">Open in the full gallery</a>
@@ -118,8 +125,16 @@ const sitemapUrls = [
   ...gallery.map((item) => absolute(item.sharePath))
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapUrls.map((url) => `  <url><loc>${url}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+${sitemapUrls.map((url) => {
+  const item = gallery.find((candidate) => absolute(candidate.sharePath) === url);
+  if (!item) return `  <url><loc>${url}</loc><lastmod>${site.lastModified}</lastmod></url>`;
+  const preview = absolute(item.type === 'video' ? item.poster : item.shareSrc);
+  const mediaEntry = item.type === 'video'
+    ? `<video:video><video:thumbnail_loc>${preview}</video:thumbnail_loc><video:title>${escapeHtml(item.title)}</video:title><video:description>${escapeHtml(item.description)}</video:description><video:content_loc>${absolute(item.src)}</video:content_loc><video:duration>${Math.round(item.duration)}</video:duration></video:video>`
+    : `<image:image><image:loc>${preview}</image:loc><image:caption>${escapeHtml(item.title)}</image:caption></image:image>`;
+  return `  <url><loc>${url}</loc><lastmod>${site.lastModified}</lastmod>${mediaEntry}</url>`;
+}).join('\n')}
 </urlset>
 `;
 await writeFile('sitemap.xml', sitemap);

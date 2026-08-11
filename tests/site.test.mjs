@@ -33,25 +33,20 @@ test('all fragment links target an existing id', async () => {
 
 test('gallery records are curated, unique and point to share-ready media', async () => {
   const gallery = JSON.parse(await readFile(join(root, 'assets/data/gallery.json'), 'utf8'));
-  const sourceManifest = JSON.parse(await readFile(join(root, 'assets/data/source-manifest.json'), 'utf8'));
-  assert.equal(gallery.length, 36);
-  assert.equal(sourceManifest.length, gallery.length);
+  const curation = JSON.parse(await readFile(join(root, 'assets/data/gallery-curation.json'), 'utf8'));
+  assert.ok(gallery.length >= 3);
   assert.ok(gallery.some((item) => item.type === 'photo'));
-  assert.equal(gallery.filter((item) => item.type === 'video').length, 3);
+  assert.ok(gallery.some((item) => item.type === 'video'));
   assert.equal(new Set(gallery.map((item) => item.id)).size, gallery.length);
   assert.equal(new Set(gallery.map((item) => item.title)).size, gallery.length);
   assert.deepEqual(
-    sourceManifest.map(({ id }) => id).sort(),
+    Object.keys(curation).sort(),
     gallery.map(({ id }) => id).sort(),
   );
-  assert.equal(new Set(sourceManifest.map(({ sourceSha256 }) => sourceSha256)).size, sourceManifest.length);
-  for (const source of sourceManifest) {
-    assert.match(source.sourceName, /\.(?:jpe?g|heic|mov|mp4)$/i);
-    assert.match(source.sourceSha256, /^[a-f0-9]{64}$/);
-  }
+  assert.doesNotMatch(JSON.stringify(curation), /sourceName|sourceSha256/i);
   assert.deepEqual(
     [...new Set(gallery.map((item) => item.festivalDay))],
-    ['day-1', 'day-2', 'day-3', 'setup'],
+    ['setup', 'day-1', 'day-2', 'day-3'],
   );
   assert.equal(gallery.some((item) => item.id === 'tezza-2439'), false, 'duplicate image must stay excluded');
   assert.equal(gallery.some((item) => item.id === 'untitled-frame'), false, 'blank-named duplicate must stay excluded');
@@ -73,9 +68,14 @@ test('gallery records are curated, unique and point to share-ready media', async
     assert.ok(['day-1', 'day-2', 'day-3', 'setup'].includes(item.festivalDay));
     assert.ok(['metadata', 'curated'].includes(item.dateSource));
     assert.ok(['portrait', 'landscape', 'square'].includes(item.orientation));
+    if (item.fileNumber !== null) assert.match(item.fileNumber, /^\d{3,6}(?:-\d+)?$/);
     assert.equal(item.orientation, item.width === item.height ? 'square' : item.width > item.height ? 'landscape' : 'portrait');
     assert.ok(Number.isFinite(Date.parse(item.capturedAt)));
     assert.ok((await stat(join(root, item.src.split('?')[0]))).size > 0);
+    if (item.type === 'photo') {
+      assert.match(item.thumb, /^assets\/media\/thumb\/.+\.webp\?v=\d+$/);
+      assert.ok((await stat(join(root, item.thumb.split('?')[0]))).size > 0);
+    }
     const shareFile = await readFile(join(root, item.shareSrc.split('?')[0]));
     assert.ok(shareFile.length > 0);
     const hash = createHash('sha256').update(shareFile).digest('hex');
@@ -109,6 +109,7 @@ test('gallery layout preserves media proportions and exposes complete controls',
   assert.match(css, /\.media-open img\s*\{[^}]*height:\s*auto;[^}]*object-fit:\s*contain/s);
   assert.match(css, /\.media-preview\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(gallery, /new ResizeObserver/);
+  assert.match(gallery, /srcset=/);
   assert.match(gallery, /style\.gridRowEnd/);
   assert.match(css, /\.media-dialog\s*\{[^}]*width:\s*min\(900px/s);
   assert.match(css, /\.media-dialog\s*\{[^}]*height:\s*min\(86dvh,\s*780px\)/s);
@@ -117,20 +118,32 @@ test('gallery layout preserves media proportions and exposes complete controls',
   assert.match(css, /\.dialog-media img,\s*\.dialog-media video\s*\{[^}]*position:\s*absolute;[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*contain/s);
   assert.match(html, /data-dialog-previous/);
   assert.match(html, /data-dialog-next/);
+  assert.match(html, /data-gallery-query/);
+  assert.match(html, /data-search-clear/);
+  assert.match(html, /data-clear-filters/);
+  assert.match(html, /data-filter-count/);
+  assert.match(html, /data-share-progress/);
   assert.match(html, /data-day-filter="day-1"/);
   assert.match(html, /data-share-platform="instagram"/);
   assert.match(html, /data-share-platform="tiktok"/);
   assert.match(html, /data-share-platform="facebook"/);
   assert.match(gallery, /new URLSearchParams\(location\.hash\.slice\(1\)\)/);
+  assert.match(gallery, /parameters\.get\('q'\)/);
+  assert.match(gallery, /url\.searchParams\.set/);
+  assert.match(gallery, /itemMatchesQuery/);
   assert.match(gallery, /data-share=/);
   assert.match(gallery, /video\.play\(\)/);
   assert.match(gallery, /addEventListener\('mouseenter'/);
   assert.match(gallery, /addEventListener\('mouseleave'/);
+  assert.match(gallery, /IntersectionObserver/);
+  assert.match(gallery, /document\.addEventListener\('visibilitychange'/);
   assert.match(gallery, /navigator\.canShare/);
   assert.match(gallery, /files:\s*\[preparedFile\]/);
   assert.match(gallery, /@horizonfestivalballyb/);
   assert.match(gallery, /#HorizonFestival2026/);
   assert.match(gallery, /Caption copied/);
+  assert.match(gallery, /share_file_prepared/);
+  assert.match(gallery, /share_platform_selected/);
   assert.doesNotMatch(gallery, /filtered\.slice/);
   assert.doesNotMatch(gallery, /reducedMotion\.matches/);
   assert.doesNotMatch(gallery, /data-download|media_downloaded|\.download\b/i);

@@ -1,6 +1,6 @@
 # Horizon Backstage tracking plan
 
-Last updated: 23 July 2026
+Last updated: 11 August 2026
 
 The production preview does not send analytics data or install cookies. It emits decision-oriented events to `window.dataLayer`, ready for a consent-managed GA4 or GTM integration when an approved container ID is supplied.
 
@@ -10,11 +10,21 @@ Deployment status: the popularity API and interface are implemented and integrat
 | --- | --- | --- | --- |
 | `gallery_loaded` | Validate archive delivery | `media_count`, `day_1_count`, `day_2_count`, `day_3_count`, `page_path` | Gallery JSON loads |
 | `gallery_filtered` | Learn which day and format visitors want | `filter_dimension`, `filter_name`, `page_path` | Day or media filter selected |
+| `gallery_searched` | Learn whether visitors can find a moment | `query_length`, `result_count`, `page_path` | Search input settles for 500 ms |
+| `gallery_search_cleared` | Measure search recovery | `page_path` | Search-only clear control selected |
+| `gallery_reset` | Measure filter recovery | `source`, `page_path` | All search and filters are cleared |
 | `media_opened` | Measure viewing intent | `media_id`, `media_type`, `media_title`, `festival_day` | Lightbox opens |
+| `video_preview_started` | Measure hover-preview use | `media_id`, `page_path` | A desktop video preview starts |
+| `video_started` | Measure film viewing intent | `media_id`, `location`, `page_path` | A viewer video starts |
+| `video_completed` | Measure completed film views | `media_id`, `location`, `page_path` | A viewer video reaches the end |
 | `media_shared` | Primary conversion | `media_id`, `media_type`, `share_platform`, `location` | Share completes or a desktop platform hand-off opens |
 | `share_cancelled` | Share diagnostics | `media_id`, `media_type`, `share_platform`, `location` | Visitor dismisses the native share sheet |
 | `share_failed` | Share diagnostics | `media_id`, `media_type`, `share_platform`, `location` | File preparation or platform hand-off fails |
 | `share_menu_opened` | Measure sharing intent | `media_id`, `media_type`, `location` | Visible platform menu opens |
+| `share_platform_selected` | Compare visible Share choices | `media_id`, `media_type`, `share_platform`, `location` | A platform or copy choice is selected |
+| `share_file_preparation_started` | Diagnose media hand-off delay | `media_id`, `media_type` | A supported phone starts preparing a file |
+| `share_file_prepared` | Validate share-ready quality delivery | `media_id`, `media_type`, `file_size` | The high-quality file is ready |
+| `share_file_preparation_failed` | Diagnose media delivery | `media_id`, `media_type` | File preparation fails before hand-off |
 | `share_count_recorded` | Confirm a server-side popularity update | `media_id`, `media_type`, `share_platform`, `counted` | Popularity API accepts a completed share hand-off |
 | `share_count_failed` | Monitor counter delivery | `media_id`, `media_type`, `share_platform` | Popularity API cannot record a completed hand-off |
 | `share_counts_failed` | Monitor counter availability | `endpoint` | Initial popularity totals cannot be loaded |

@@ -3,3 +3,19 @@ node_modules/
 .lighthouseci/
 .codegraph/
 AGENTS.md
+
+# Private client and production-source material. The public site repository must
+# never publish commercial proposals, raw metadata audits, or contact context.
+CLIENT_CONTEXT.md
+audits/
+plans/
+proposals/
+scripts/audit-source-media.mjs
+scripts/build-horizon-concept-en.mjs
+scripts/build-horizon-proposal-ru.mjs
+scripts/render-horizon-proposal.mjs
+.private/
+assets/media.staging.*/
+dist/
+playwright-report/
+test-results/

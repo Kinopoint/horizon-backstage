@@ -1,5 +1,26 @@
 [
   {
+    "id": "dji-20260708205542-0111-d",
+    "type": "video",
+    "src": "assets/media/video/dji-20260708205542-0111-d.mp4?v=3",
+    "poster": "assets/media/posters/dji-20260708205542-0111-d.webp?v=3",
+    "shareSrc": "assets/media/video/dji-20260708205542-0111-d.mp4?v=3",
+    "width": 1080,
+    "height": 1920,
+    "duration": 18.7,
+    "title": "Ballybunion Castle and beach from above",
+    "description": "Ballybunion Castle and beach from above, an official Horizon Festival Ballybunion 2026 film.",
+    "alt": "Ballybunion Castle and beach from above at Horizon Festival Ballybunion 2026",
+    "capturedAt": "2026-07-08T19:56:01.000Z",
+    "dateSource": "metadata",
+    "orientation": "portrait",
+    "sharePath": "media/dji-20260708205542-0111-d/",
+    "festivalDay": "setup",
+    "dayLabel": "Setup",
+    "dayDate": "Wednesday 8 July",
+    "fileNumber": "0111"
+  },
+  {
     "id": "img-1261-2",
     "type": "photo",
     "src": "assets/media/web/img-1261-2.webp?v=3",
@@ -15,7 +36,9 @@
     "sharePath": "media/img-1261-2/",
     "festivalDay": "day-1",
     "dayLabel": "Day 1",
-    "dayDate": "Friday 10 July"
+    "dayDate": "Friday 10 July",
+    "fileNumber": "1261-2",
+    "thumb": "assets/media/thumb/img-1261-2.webp?v=3"
   },
   {
     "id": "img-1401",
@@ -33,7 +56,9 @@
     "sharePath": "media/img-1401/",
     "festivalDay": "day-1",
     "dayLabel": "Day 1",
-    "dayDate": "Friday 10 July"
+    "dayDate": "Friday 10 July",
+    "fileNumber": "1401",
+    "thumb": "assets/media/thumb/img-1401.webp?v=3"
   },
   {
     "id": "copy-a4569cdf-5d61-4df1-91cd-585cf915354a",
@@ -53,7 +78,8 @@
     "sharePath": "media/copy-a4569cdf-5d61-4df1-91cd-585cf915354a/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null
   },
   {
     "id": "img-9480",
@@ -71,7 +97,9 @@
     "sharePath": "media/img-9480/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9480",
+    "thumb": "assets/media/thumb/img-9480.webp?v=3"
   },
   {
     "id": "img-9492",
@@ -89,7 +117,9 @@
     "sharePath": "media/img-9492/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9492",
+    "thumb": "assets/media/thumb/img-9492.webp?v=3"
   },
   {
     "id": "img-9595",
@@ -107,7 +137,9 @@
     "sharePath": "media/img-9595/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9595",
+    "thumb": "assets/media/thumb/img-9595.webp?v=3"
   },
   {
     "id": "img-6656",
@@ -125,7 +157,9 @@
     "sharePath": "media/img-6656/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "6656",
+    "thumb": "assets/media/thumb/img-6656.webp?v=3"
   },
   {
     "id": "img-9642",
@@ -143,7 +177,9 @@
     "sharePath": "media/img-9642/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9642",
+    "thumb": "assets/media/thumb/img-9642.webp?v=3"
   },
   {
     "id": "aead8131-f3ec-4a6f-8c0c-d829414ad7d9",
@@ -161,7 +197,9 @@
     "sharePath": "media/aead8131-f3ec-4a6f-8c0c-d829414ad7d9/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/aead8131-f3ec-4a6f-8c0c-d829414ad7d9.webp?v=3"
   },
   {
     "id": "7db6adb8-9cc3-4907-a3ed-7d0101bf006d",
@@ -179,7 +217,9 @@
     "sharePath": "media/7db6adb8-9cc3-4907-a3ed-7d0101bf006d/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/7db6adb8-9cc3-4907-a3ed-7d0101bf006d.webp?v=3"
   },
   {
     "id": "0b4f2bd0-25aa-43e9-8e7b-5bf6415b82c4",
@@ -197,7 +237,9 @@
     "sharePath": "media/0b4f2bd0-25aa-43e9-8e7b-5bf6415b82c4/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/0b4f2bd0-25aa-43e9-8e7b-5bf6415b82c4.webp?v=3"
   },
   {
     "id": "img-9696",
@@ -215,7 +257,9 @@
     "sharePath": "media/img-9696/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9696",
+    "thumb": "assets/media/thumb/img-9696.webp?v=3"
   },
   {
     "id": "9e5ad0f8-7c67-4e3c-92a7-ed202af33d76",
@@ -233,7 +277,9 @@
     "sharePath": "media/9e5ad0f8-7c67-4e3c-92a7-ed202af33d76/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/9e5ad0f8-7c67-4e3c-92a7-ed202af33d76.webp?v=3"
   },
   {
     "id": "img-9772",
@@ -251,7 +297,9 @@
     "sharePath": "media/img-9772/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9772",
+    "thumb": "assets/media/thumb/img-9772.webp?v=3"
   },
   {
     "id": "img-6687",
@@ -269,7 +317,9 @@
     "sharePath": "media/img-6687/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "6687",
+    "thumb": "assets/media/thumb/img-6687.webp?v=3"
   },
   {
     "id": "img-9803",
@@ -287,7 +337,9 @@
     "sharePath": "media/img-9803/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9803",
+    "thumb": "assets/media/thumb/img-9803.webp?v=3"
   },
   {
     "id": "img-9824",
@@ -305,7 +357,9 @@
     "sharePath": "media/img-9824/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9824",
+    "thumb": "assets/media/thumb/img-9824.webp?v=3"
   },
   {
     "id": "img-9832",
@@ -323,7 +377,9 @@
     "sharePath": "media/img-9832/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "9832",
+    "thumb": "assets/media/thumb/img-9832.webp?v=3"
   },
   {
     "id": "copy-8d45bb47-ef95-4c2f-9942-51df6b0bc12d",
@@ -343,7 +399,8 @@
     "sharePath": "media/copy-8d45bb47-ef95-4c2f-9942-51df6b0bc12d/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null
   },
   {
     "id": "dji-20260711220414-0346-d",
@@ -361,7 +418,9 @@
     "sharePath": "media/dji-20260711220414-0346-d/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "0346",
+    "thumb": "assets/media/thumb/dji-20260711220414-0346-d.webp?v=3"
   },
   {
     "id": "a70cfe7b-6525-4131-b2f1-db07ba2d03c0",
@@ -379,7 +438,9 @@
     "sharePath": "media/a70cfe7b-6525-4131-b2f1-db07ba2d03c0/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/a70cfe7b-6525-4131-b2f1-db07ba2d03c0.webp?v=3"
   },
   {
     "id": "eeadb45b-753c-4f37-bb6d-8e3e3de19aea",
@@ -397,7 +458,9 @@
     "sharePath": "media/eeadb45b-753c-4f37-bb6d-8e3e3de19aea/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/eeadb45b-753c-4f37-bb6d-8e3e3de19aea.webp?v=3"
   },
   {
     "id": "img-0193",
@@ -415,7 +478,9 @@
     "sharePath": "media/img-0193/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "0193",
+    "thumb": "assets/media/thumb/img-0193.webp?v=3"
   },
   {
     "id": "img-6188",
@@ -433,7 +498,9 @@
     "sharePath": "media/img-6188/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "6188",
+    "thumb": "assets/media/thumb/img-6188.webp?v=3"
   },
   {
     "id": "5436c355-3518-4794-be64-4d0451139ed7",
@@ -451,7 +518,9 @@
     "sharePath": "media/5436c355-3518-4794-be64-4d0451139ed7/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/5436c355-3518-4794-be64-4d0451139ed7.webp?v=3"
   },
   {
     "id": "img-6197",
@@ -469,7 +538,9 @@
     "sharePath": "media/img-6197/",
     "festivalDay": "day-2",
     "dayLabel": "Day 2",
-    "dayDate": "Saturday 11 July"
+    "dayDate": "Saturday 11 July",
+    "fileNumber": "6197",
+    "thumb": "assets/media/thumb/img-6197.webp?v=3"
   },
   {
     "id": "img-6398",
@@ -487,7 +558,9 @@
     "sharePath": "media/img-6398/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "6398",
+    "thumb": "assets/media/thumb/img-6398.webp?v=3"
   },
   {
     "id": "img-0298",
@@ -505,7 +578,9 @@
     "sharePath": "media/img-0298/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "0298",
+    "thumb": "assets/media/thumb/img-0298.webp?v=3"
   },
   {
     "id": "img-0515",
@@ -523,7 +598,9 @@
     "sharePath": "media/img-0515/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "0515",
+    "thumb": "assets/media/thumb/img-0515.webp?v=3"
   },
   {
     "id": "img-0550",
@@ -541,7 +618,9 @@
     "sharePath": "media/img-0550/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "0550",
+    "thumb": "assets/media/thumb/img-0550.webp?v=3"
   },
   {
     "id": "img-0551",
@@ -559,7 +638,9 @@
     "sharePath": "media/img-0551/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "0551",
+    "thumb": "assets/media/thumb/img-0551.webp?v=3"
   },
   {
     "id": "576159d7-d976-4179-a847-367b497b1030",
@@ -577,7 +658,9 @@
     "sharePath": "media/576159d7-d976-4179-a847-367b497b1030/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/576159d7-d976-4179-a847-367b497b1030.webp?v=3"
   },
   {
     "id": "efb93e84-ab17-4bcc-a215-46d0a2a3f6f7",
@@ -595,7 +678,9 @@
     "sharePath": "media/efb93e84-ab17-4bcc-a215-46d0a2a3f6f7/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": null,
+    "thumb": "assets/media/thumb/efb93e84-ab17-4bcc-a215-46d0a2a3f6f7.webp?v=3"
   },
   {
     "id": "img-0823",
@@ -613,7 +698,9 @@
     "sharePath": "media/img-0823/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "0823",
+    "thumb": "assets/media/thumb/img-0823.webp?v=3"
   },
   {
     "id": "img-6546",
@@ -631,26 +718,8 @@
     "sharePath": "media/img-6546/",
     "festivalDay": "day-3",
     "dayLabel": "Day 3",
-    "dayDate": "Sunday 12 July"
-  },
-  {
-    "id": "dji-20260708205542-0111-d",
-    "type": "video",
-    "src": "assets/media/video/dji-20260708205542-0111-d.mp4?v=3",
-    "poster": "assets/media/posters/dji-20260708205542-0111-d.webp?v=3",
-    "shareSrc": "assets/media/video/dji-20260708205542-0111-d.mp4?v=3",
-    "width": 1080,
-    "height": 1920,
-    "duration": 18.7,
-    "title": "Ballybunion Castle and beach from above",
-    "description": "Ballybunion Castle and beach from above, an official Horizon Festival Ballybunion 2026 film.",
-    "alt": "Ballybunion Castle and beach from above at Horizon Festival Ballybunion 2026",
-    "capturedAt": "2026-07-08T19:56:01.000Z",
-    "dateSource": "metadata",
-    "orientation": "portrait",
-    "sharePath": "media/dji-20260708205542-0111-d/",
-    "festivalDay": "setup",
-    "dayLabel": "Setup",
-    "dayDate": "Wednesday 8 July"
+    "dayDate": "Sunday 12 July",
+    "fileNumber": "6546",
+    "thumb": "assets/media/thumb/img-6546.webp?v=3"
   }
 ]
