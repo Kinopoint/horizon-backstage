@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "media:sync": "node scripts/sync-media-registry.mjs",
     "media:build": "bash scripts/optimize-media.sh",
     "site:metadata": "node scripts/write-site-metadata.mjs",
     "share-pages:build": "node scripts/write-share-pages.mjs",

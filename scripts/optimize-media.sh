@@ -136,7 +136,7 @@ while IFS= read -r -d '' source; do
   printf '{"id":"%s","type":"video","src":"assets/media/video/%s.mp4?v=3","poster":"assets/media/posters/%s.webp?v=3","shareSrc":"assets/media/video/%s.mp4?v=3","width":%s,"height":%s,"duration":%s,"capturedAtRaw":"%s","sourceName":"%s","sourceSha256":"%s"}\n' "$slug" "$slug" "$slug" "$slug" "$width" "$height" "$duration" "$captured_at" "$source_name" "$source_hash" >> "$MANIFEST"
 done < <(find "$SOURCE_DIR" -maxdepth 1 -type f \( -iname '*.mov' -o -iname '*.mp4' -o -iname '*.m4v' \) -print0 | sort -z)
 
-node scripts/write-gallery-data.mjs "$MANIFEST" assets/data/gallery-curation.json "$NEW_GALLERY" "$PRIVATE_MANIFEST"
+node scripts/write-gallery-data.mjs "$MANIFEST" assets/data/gallery-curation.json "$NEW_GALLERY" "$PRIVATE_MANIFEST" .private/media-registry/registry.json
 
 if [[ -d "$OUTPUT_ROOT" ]]; then mv "$OUTPUT_ROOT" "$BACKUP_ROOT"; fi
 if ! mv "$STAGING_ROOT" "$OUTPUT_ROOT"; then
