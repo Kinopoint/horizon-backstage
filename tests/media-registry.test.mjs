@@ -10,7 +10,10 @@ import test from 'node:test';
 
 import {
   SOURCE_GROUPS,
+  normalizeFinderTag,
   parseSourceIdentity,
+  readFinderTags,
+  reconcileFinderTags,
   seedRegistry,
   synchronizeRegistry,
   writeRegistryOutputs
@@ -35,6 +38,21 @@ async function makeVideo(path, duration, creationTime) {
     '-t', String(duration), '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
     '-metadata', `creation_time=${creationTime}`, path
   ]);
+}
+
+async function setFinderTags(path, tags, temporary) {
+  const plistPath = join(temporary, 'finder-tags.plist');
+  const strings = tags.map((tag) => `    <string>${tag}</string>`).join('\n');
+  await writeFile(plistPath, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+${strings}
+  </array>
+</plist>\n`);
+  await exec('/usr/bin/plutil', ['-convert', 'binary1', plistPath]);
+  const payload = (await readFile(plistPath)).toString('hex');
+  await exec('/usr/bin/xattr', ['-wx', 'com.apple.metadata:_kMDItemUserTags', payload, path]);
 }
 
 async function baselineRecord(sourceBase, sourceGroup, filename) {
@@ -118,10 +136,18 @@ test('registry preserves capture identity across real edits, moves, additions an
   await makeVideo(join(sourceBase, 'Canon r50 Video', newName), 0.8, '2026-07-10T16:51:01Z');
   await writeFile(join(sourceBase, 'Canon r50 Video', `._${filenames[0]}`), Buffer.alloc(4096));
 
+  const legacyRegistry = structuredClone(initial.registry);
+  legacyRegistry.schemaVersion = 1;
+  for (const record of legacyRegistry.records) {
+    delete record.finderTags;
+    delete record.finderTagsScannedAt;
+    delete record.workflowStatus;
+  }
+
   const updated = await synchronizeRegistry({
     sourceBase,
     baselineManifest: baseline,
-    existingRegistry: initial.registry,
+    existingRegistry: legacyRegistry,
     mode: 'quick',
     scannedAt: '2026-08-16T11:10:00.000Z'
   });
@@ -137,6 +163,7 @@ test('registry preserves capture identity across real edits, moves, additions an
   assert.equal(byId['CANON-0004D120'].status, 'new');
   assert.equal(updated.summary.ignoredFiles, 1);
   assert.equal(updated.summary.conflicts, 0);
+  assert.equal(updated.registry.schemaVersion, 2);
 
   const registryPath = join(temporary, 'registry', 'registry.json');
   const outputDirectory = join(temporary, 'registry', 'latest');
@@ -215,4 +242,93 @@ test('duplicate camera numbers receive deterministic unique stable ids', () => {
   };
   const registry = seedRegistry(baseline, '/source', '2026-08-09T12:00:00.000Z');
   assert.deepEqual(registry.records.map(({ mediaId }) => mediaId), ['JPG-0515', 'JPG-0515-2']);
+});
+
+test('normalizes multiple Finder colors and reconciles tag history independently from revisions', () => {
+  const purple = normalizeFinderTag('Лиловый\n3');
+  const blue = normalizeFinderTag('Синий\n4');
+  assert.deepEqual(purple, { name: 'Лиловый', colorCode: 3, color: 'purple' });
+  assert.deepEqual(blue, { name: 'Синий', colorCode: 4, color: 'blue' });
+
+  const record = {
+    currentRevisionId: 'CANON-TEST@123456789abc',
+    finderTags: [],
+    finderTagsScannedAt: null,
+    workflowStatus: 'unselected',
+    events: []
+  };
+  const added = reconcileFinderTags(record, [purple, blue], '2026-08-16T12:00:00.000Z', 'Canon r50 Video/test.MP4');
+  assert.equal(added.length, 2);
+  assert.equal(record.workflowStatus, 'selected-for-edit');
+  assert.equal(record.currentRevisionId, 'CANON-TEST@123456789abc');
+
+  const removed = reconcileFinderTags(record, [blue], '2026-08-16T12:05:00.000Z', 'Canon r50 Video/test.MP4');
+  assert.deepEqual(removed.map(({ type, tagName }) => [type, tagName]), [['tag-removed', 'Лиловый']]);
+  assert.equal(record.workflowStatus, 'unselected');
+});
+
+test('reads real macOS Finder xattrs and builds the selected-for-edit queue', {
+  skip: process.platform !== 'darwin' && 'Finder tags are available only on macOS'
+}, async (t) => {
+  const temporary = await mkdtemp(join(tmpdir(), 'horizon-finder-tags-'));
+  t.after(() => rm(temporary, { recursive: true, force: true }));
+  const sourceBase = join(temporary, 'source');
+  for (const group of SOURCE_GROUPS) await mkdir(join(sourceBase, group), { recursive: true });
+  const filename = 'A_0004D117A260710_174447IE_CANON.MP4';
+  const videoPath = join(sourceBase, 'Canon r50 Video', filename);
+  await makeVideo(videoPath, 0.5, '2026-07-10T16:44:47Z');
+  const baseline = {
+    schemaVersion: 2,
+    createdAt: '2026-08-16T12:00:00.000Z',
+    collectionSha256: 'finder-tag-test',
+    sourceGroups: SOURCE_GROUPS,
+    records: [await baselineRecord(sourceBase, 'Canon r50 Video', filename)]
+  };
+  const initial = await synchronizeRegistry({
+    sourceBase,
+    baselineManifest: baseline,
+    scannedAt: '2026-08-16T12:01:00.000Z'
+  });
+  assert.equal(initial.summary.selectedForEdit, 0);
+
+  await setFinderTags(videoPath, ['Лиловый\n3', 'Синий\n4'], temporary);
+  const observation = await readFinderTags(videoPath);
+  assert.deepEqual(observation.tags.map(({ name, color }) => [name, color]), [
+    ['Лиловый', 'purple'],
+    ['Синий', 'blue']
+  ]);
+  const selected = await synchronizeRegistry({
+    sourceBase,
+    baselineManifest: baseline,
+    existingRegistry: initial.registry,
+    scannedAt: '2026-08-16T12:02:00.000Z'
+  });
+  assert.equal(selected.summary.selectedForEdit, 1);
+  assert.equal(selected.summary.tagsAddedThisScan, 2);
+  assert.equal(selected.summary.changes, 0);
+  assert.equal(selected.registry.records[0].revisions.length, 1);
+
+  const registryPath = join(temporary, 'registry', 'registry.json');
+  const outputDirectory = join(temporary, 'registry', 'latest');
+  await writeRegistryOutputs({ registryPath, outputDirectory, result: selected });
+  const queue = await readFile(join(outputDirectory, 'selection-queue.csv'), 'utf8');
+  const currentTags = await readFile(join(outputDirectory, 'tags-current.csv'), 'utf8');
+  const history = await readFile(join(outputDirectory, 'history.csv'), 'utf8');
+  assert.match(queue, /day-1,День 1,2026-07-10/);
+  assert.match(queue, /CANON-0004D117/);
+  assert.match(currentTags, /Лиловый,purple,3/);
+  assert.match(currentTags, /Синий,blue,4/);
+  assert.match(history, /tag-added[^\n]*Лиловый,purple,3/);
+
+  await exec('/usr/bin/xattr', ['-d', 'com.apple.metadata:_kMDItemUserTags', videoPath]);
+  const unselected = await synchronizeRegistry({
+    sourceBase,
+    baselineManifest: baseline,
+    existingRegistry: selected.registry,
+    scannedAt: '2026-08-16T12:03:00.000Z'
+  });
+  assert.equal(unselected.summary.selectedForEdit, 0);
+  assert.equal(unselected.summary.tagsRemovedThisScan, 2);
+  assert.equal(unselected.summary.changes, 0);
+  assert.equal(unselected.registry.records[0].revisions.length, 1);
 });

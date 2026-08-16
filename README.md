@@ -36,11 +36,13 @@ The registry keeps camera identity separate from file contents. A stable ID such
 
 - `timeline-current.csv` — current files in immutable capture-time order;
 - `changes.csv` — changes detected by the latest scan;
-- `history.csv` — persistent edit, move, restore and missing-file history;
+- `tags-current.csv` — every current Finder tag linked to the stable media ID;
+- `selection-queue.csv` — purple-tagged files queued as `selected-for-edit`, ordered by festival day and capture time;
+- `history.csv` — persistent edit, move, restore, missing-file and tag history;
 - `conflicts.csv` — ambiguous camera numbers requiring review;
 - `REPORT-RU.md` and `scan.json` — human and machine-readable summaries.
 
-AppleDouble `._*` files and `.DS_Store` are ignored. The registry preserves identity and metadata, not deleted video content; camera originals still require a separate backup.
+On macOS, every scan reads Finder tags directly from `com.apple.metadata:_kMDItemUserTags`; it does not depend on Spotlight indexing. A purple tag means “selected for edit”. Multiple tags are retained, and adding or removing a tag does not create a media revision. AppleDouble `._*` files and `.DS_Store` are ignored as media, while macOS can still use their extended metadata on external filesystems. The registry preserves identity and metadata, not deleted video content; camera originals still require a separate backup.
 
 ## Deployment
 

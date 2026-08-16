@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -10,7 +10,82 @@ const exec = promisify(execFile);
 export const SOURCE_GROUPS = ['JPG', 'MP4', 'Canon r50 Video', 'DRON'];
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.mp4']);
 const GROUP_CODES = { JPG: 'JPG', MP4: 'MVI', 'Canon r50 Video': 'CANON', DRON: 'DJI' };
-const REGISTRY_SCHEMA_VERSION = 1;
+const REGISTRY_SCHEMA_VERSION = 2;
+const FINDER_TAG_ATTRIBUTE = 'com.apple.metadata:_kMDItemUserTags';
+const FINDER_COLORS = {
+  0: 'none',
+  1: 'gray',
+  2: 'green',
+  3: 'purple',
+  4: 'blue',
+  5: 'yellow',
+  6: 'red',
+  7: 'orange'
+};
+const SELECTED_FOR_EDIT_COLOR = 'purple';
+const FESTIVAL_DAYS = {
+  '2026-07-08': { festivalDay: 'setup', dayLabel: 'Подготовка' },
+  '2026-07-09': { festivalDay: 'setup', dayLabel: 'Подготовка' },
+  '2026-07-10': { festivalDay: 'day-1', dayLabel: 'День 1' },
+  '2026-07-11': { festivalDay: 'day-2', dayLabel: 'День 2' },
+  '2026-07-12': { festivalDay: 'day-3', dayLabel: 'День 3' }
+};
+
+function pipeToProcess(command, args, input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const stdout = [];
+    const stderr = [];
+    child.stdout.on('data', (chunk) => stdout.push(chunk));
+    child.stderr.on('data', (chunk) => stderr.push(chunk));
+    child.on('error', reject);
+    child.stdin.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve(Buffer.concat(stdout).toString('utf8'));
+        return;
+      }
+      reject(new Error(`${command} exited with ${code}: ${Buffer.concat(stderr).toString('utf8').trim()}`));
+    });
+    child.stdin.end(input);
+  });
+}
+
+export function normalizeFinderTag(value) {
+  if (typeof value !== 'string' || !value.length) throw new Error('Finder tag must be a non-empty string');
+  const match = value.match(/^(.*)\n([0-7])$/s);
+  const name = (match?.[1] ?? value).trim();
+  const colorCode = match ? Number(match[2]) : 0;
+  if (!name) throw new Error('Finder tag name is empty');
+  return { name, colorCode, color: FINDER_COLORS[colorCode] };
+}
+
+export async function readFinderTags(path) {
+  if (process.platform !== 'darwin') return { supported: false, tags: [] };
+  let stdout;
+  try {
+    ({ stdout } = await exec('/usr/bin/xattr', ['-px', FINDER_TAG_ATTRIBUTE, path], { maxBuffer: 1024 * 1024 }));
+  } catch (error) {
+    if (error.code === 1 && /No such xattr/i.test(error.stderr || '')) return { supported: true, tags: [] };
+    throw new Error(`${path}: cannot read Finder tags: ${(error.stderr || error.message).trim()}`);
+  }
+  const hex = stdout.replace(/\s/g, '');
+  if (!hex || hex.length % 2 !== 0 || /[^a-f0-9]/i.test(hex)) throw new Error(`${path}: invalid Finder tag payload`);
+  const json = await pipeToProcess('/usr/bin/plutil', ['-convert', 'json', '-o', '-', '-'], Buffer.from(hex, 'hex'));
+  const values = JSON.parse(json);
+  if (!Array.isArray(values)) throw new Error(`${path}: Finder tag payload is not an array`);
+  const tags = values.map(normalizeFinderTag)
+    .sort((a, b) => a.colorCode - b.colorCode || a.name.localeCompare(b.name));
+  return { supported: true, tags };
+}
+
+function finderTagKey(tag) {
+  return `${tag.name}\u0000${tag.colorCode}`;
+}
+
+function workflowStatus(tags) {
+  return tags.some(({ color }) => color === SELECTED_FOR_EDIT_COLOR) ? 'selected-for-edit' : 'unselected';
+}
 
 function validDate(value) {
   if (!value || value === '(null)') return null;
@@ -270,6 +345,9 @@ export function seedRegistry(baselineManifest, sourceBase, createdAt = new Date(
         lastSeenAt: baselineManifest.createdAt || createdAt,
         missingSince: null,
         needsReview: false,
+        finderTags: [],
+        finderTagsScannedAt: null,
+        workflowStatus: 'unselected',
         events: [],
         revisions: [revision]
       });
@@ -378,6 +456,55 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function migrateRegistry(registry) {
+  if (registry.schemaVersion === 1) registry.schemaVersion = 2;
+  if (registry.schemaVersion !== REGISTRY_SCHEMA_VERSION) {
+    throw new Error(`Unsupported registry schema: ${registry.schemaVersion}`);
+  }
+  for (const record of registry.records) {
+    record.finderTags ||= [];
+    record.finderTagsScannedAt ||= null;
+    record.workflowStatus = workflowStatus(record.finderTags);
+  }
+}
+
+export function reconcileFinderTags(record, tags, detectedAt, relativePath) {
+  const previous = new Map((record.finderTags || []).map((tag) => [finderTagKey(tag), tag]));
+  const current = new Map(tags.map((tag) => [finderTagKey(tag), tag]));
+  const events = [];
+  for (const [key, tag] of current) {
+    if (previous.has(key)) continue;
+    events.push({
+      type: 'tag-added',
+      detectedAt,
+      fromRelativePath: relativePath,
+      toRelativePath: relativePath,
+      revisionId: record.currentRevisionId,
+      tagName: tag.name,
+      tagColor: tag.color,
+      tagColorCode: tag.colorCode
+    });
+  }
+  for (const [key, tag] of previous) {
+    if (current.has(key)) continue;
+    events.push({
+      type: 'tag-removed',
+      detectedAt,
+      fromRelativePath: relativePath,
+      toRelativePath: relativePath,
+      revisionId: record.currentRevisionId,
+      tagName: tag.name,
+      tagColor: tag.color,
+      tagColorCode: tag.colorCode
+    });
+  }
+  record.finderTags = [...current.values()];
+  record.finderTagsScannedAt = detectedAt;
+  record.workflowStatus = workflowStatus(record.finderTags);
+  record.events.push(...events);
+  return events;
+}
+
 function ensureEventHistory(registry) {
   for (const record of registry.records) {
     if (Array.isArray(record.events)) continue;
@@ -427,6 +554,8 @@ export function validateRegistry(registry) {
     }
     if (!revisionIds.has(record.currentRevisionId)) throw new Error(`${record.mediaId}: current revision is absent`);
     if (!Array.isArray(record.aliases) || !Array.isArray(record.events)) throw new Error(`${record.mediaId}: aliases or event history is absent`);
+    if (!Array.isArray(record.finderTags)) throw new Error(`${record.mediaId}: Finder tags are absent`);
+    if (record.workflowStatus !== workflowStatus(record.finderTags)) throw new Error(`${record.mediaId}: invalid workflow status`);
     if (record.status === 'missing') continue;
     if (!record.currentRelativePath || !record.currentFile) throw new Error(`${record.mediaId}: active file observation is absent`);
     const owner = activePaths.get(record.currentRelativePath);
@@ -447,7 +576,7 @@ export async function synchronizeRegistry({
 }) {
   if (!['quick', 'full'].includes(mode)) throw new Error(`Unsupported scan mode: ${mode}`);
   const registry = clone(existingRegistry || seedRegistry(baselineManifest, sourceBase, scannedAt));
-  if (registry.schemaVersion !== REGISTRY_SCHEMA_VERSION) throw new Error(`Unsupported registry schema: ${registry.schemaVersion}`);
+  migrateRegistry(registry);
   ensureEventHistory(registry);
   const discovery = await walkSource(sourceBase);
   const pathMap = new Map();
@@ -470,9 +599,42 @@ export async function synchronizeRegistry({
 
   const seen = new Set();
   const changes = [];
+  const tagChanges = [];
   const conflicts = [];
   let hashedFiles = 0;
   let inspectedFiles = 0;
+  let tagScannedFiles = 0;
+  let tagReadErrors = 0;
+
+  async function synchronizeFinderTags(record, file) {
+    let observation;
+    try {
+      observation = await readFinderTags(file.absolutePath);
+    } catch (error) {
+      tagReadErrors += 1;
+      record.needsReview = true;
+      conflicts.push({
+        type: 'finder-tag-read-error',
+        relativePath: file.relativePath,
+        sourceGroup: file.sourceGroup,
+        fileNumber: record.fileNumber,
+        candidateMediaIds: record.mediaId,
+        message: error.message
+      });
+      return;
+    }
+    if (!observation.supported) return;
+    tagScannedFiles += 1;
+    const events = reconcileFinderTags(record, observation.tags, scannedAt, file.relativePath);
+    tagChanges.push(...events.map((event) => ({
+      mediaId: record.mediaId,
+      change: event.type,
+      relativePath: file.relativePath,
+      tagName: event.tagName,
+      tagColor: event.tagColor,
+      tagColorCode: event.tagColorCode
+    })));
+  }
 
   for (const [index, file] of discovery.files.entries()) {
     onProgress({ current: index + 1, total: discovery.files.length, file: file.relativePath });
@@ -535,6 +697,9 @@ export async function synchronizeRegistry({
         lastSeenAt: scannedAt,
         missingSince: null,
         needsReview: conflicts.some(({ relativePath }) => relativePath === file.relativePath),
+        finderTags: [],
+        finderTagsScannedAt: null,
+        workflowStatus: 'unselected',
         events: [{
           type: conflicts.some(({ relativePath }) => relativePath === file.relativePath) ? 'conflict' : 'new',
           detectedAt: scannedAt,
@@ -553,6 +718,7 @@ export async function synchronizeRegistry({
       hashMap.set(sha256, hashMatches);
       seen.add(record.mediaId);
       changes.push({ mediaId: record.mediaId, change: record.change, previousRelativePath: null, currentRelativePath: file.relativePath });
+      await synchronizeFinderTags(record, file);
       continue;
     }
 
@@ -626,6 +792,7 @@ export async function synchronizeRegistry({
     record.aliases = [...new Set([...record.aliases, file.relativePath])].sort();
     record.lastSeenAt = scannedAt;
     record.missingSince = null;
+    await synchronizeFinderTags(record, file);
     if (record.change !== 'unchanged') {
       changes.push({ mediaId: record.mediaId, change: record.change, previousRelativePath: previousPath, currentRelativePath: file.relativePath });
     }
@@ -675,9 +842,17 @@ export async function synchronizeRegistry({
     movedThisScan: changes.filter(({ change }) => change === 'moved').length,
     restoredThisScan: changes.filter(({ change }) => change === 'restored').length,
     newThisScan: changes.filter(({ change }) => change === 'new').length,
-    missingThisScan: changes.filter(({ change }) => change === 'missing').length
+    missingThisScan: changes.filter(({ change }) => change === 'missing').length,
+    tagTrackingSupported: process.platform === 'darwin',
+    tagScannedFiles,
+    tagReadErrors,
+    taggedFiles: registry.records.filter(({ status, finderTags }) => status !== 'missing' && finderTags.length > 0).length,
+    selectedForEdit: registry.records.filter(({ status, workflowStatus: state }) => status !== 'missing' && state === 'selected-for-edit').length,
+    tagEvents: tagChanges.length,
+    tagsAddedThisScan: tagChanges.filter(({ change }) => change === 'tag-added').length,
+    tagsRemovedThisScan: tagChanges.filter(({ change }) => change === 'tag-removed').length
   };
-  return { registry, summary, changes, conflicts, ignored: discovery.ignored };
+  return { registry, summary, changes, tagChanges, conflicts, ignored: discovery.ignored };
 }
 
 export async function writeRegistryOutputs({ registryPath, outputDirectory, result }) {
@@ -686,38 +861,86 @@ export async function writeRegistryOutputs({ registryPath, outputDirectory, resu
   await atomicJson(join(outputDirectory, 'scan.json'), {
     summary: result.summary,
     changes: result.changes,
+    tagChanges: result.tagChanges,
     conflicts: result.conflicts,
     ignored: result.ignored
   });
 
-  const timeline = result.registry.records
+  const activeRecords = result.registry.records
     .filter(({ status }) => status !== 'missing')
     .sort((a, b) => a.captureTimeUtc.localeCompare(b.captureTimeUtc)
       || a.sourceGroup.localeCompare(b.sourceGroup)
       || (a.fileSequence ?? Number.MAX_SAFE_INTEGER) - (b.fileSequence ?? Number.MAX_SAFE_INTEGER)
-      || a.mediaId.localeCompare(b.mediaId))
-    .map((record, index) => {
-      const revision = currentRevision(record);
-      return {
-        timelineOrder: index + 1,
-        captureTimeDublin: record.captureTimeDublin,
-        captureTimeUtc: record.captureTimeUtc,
-        mediaId: record.mediaId,
-        status: record.status,
-        sourceGroup: record.sourceGroup,
-        fileNumber: record.fileNumber,
-        relativePath: record.currentRelativePath,
-        revisionId: revision.revisionId,
-        sha256: revision.sha256,
-        orientation: revision.orientation,
-        durationSeconds: revision.durationSeconds
-      };
-    });
+      || a.mediaId.localeCompare(b.mediaId));
+  const timeline = activeRecords.map((record, index) => {
+    const revision = currentRevision(record);
+    return {
+      timelineOrder: index + 1,
+      captureTimeDublin: record.captureTimeDublin,
+      captureTimeUtc: record.captureTimeUtc,
+      mediaId: record.mediaId,
+      status: record.status,
+      workflowStatus: record.workflowStatus,
+      finderTags: record.finderTags.map(({ name }) => name).join('|'),
+      sourceGroup: record.sourceGroup,
+      fileNumber: record.fileNumber,
+      relativePath: record.currentRelativePath,
+      revisionId: revision.revisionId,
+      sha256: revision.sha256,
+      orientation: revision.orientation,
+      durationSeconds: revision.durationSeconds
+    };
+  });
   const timelineColumns = [
-    'timelineOrder', 'captureTimeDublin', 'captureTimeUtc', 'mediaId', 'status',
+    'timelineOrder', 'captureTimeDublin', 'captureTimeUtc', 'mediaId', 'status', 'workflowStatus', 'finderTags',
     'sourceGroup', 'fileNumber', 'relativePath', 'revisionId', 'sha256', 'orientation', 'durationSeconds'
   ];
   await writeFile(join(outputDirectory, 'timeline-current.csv'), csv(timelineColumns, timeline));
+
+  const tagRows = activeRecords.flatMap((record) => record.finderTags.map((tag) => ({
+    captureTimeDublin: record.captureTimeDublin,
+    mediaId: record.mediaId,
+    workflowStatus: record.workflowStatus,
+    sourceGroup: record.sourceGroup,
+    fileNumber: record.fileNumber,
+    relativePath: record.currentRelativePath,
+    tagName: tag.name,
+    tagColor: tag.color,
+    tagColorCode: tag.colorCode,
+    finderTagsScannedAt: record.finderTagsScannedAt
+  })));
+  await writeFile(join(outputDirectory, 'tags-current.csv'), csv(
+    ['captureTimeDublin', 'mediaId', 'workflowStatus', 'sourceGroup', 'fileNumber', 'relativePath', 'tagName', 'tagColor', 'tagColorCode', 'finderTagsScannedAt'],
+    tagRows
+  ));
+
+  const selectionRows = activeRecords
+    .filter(({ workflowStatus: state }) => state === 'selected-for-edit')
+    .map((record, index) => {
+      const revision = currentRevision(record);
+      const captureDate = record.captureTimeDublin.slice(0, 10);
+      const day = FESTIVAL_DAYS[captureDate] || { festivalDay: 'outside-event', dayLabel: 'Вне фестиваля' };
+      return {
+        queueOrder: index + 1,
+        festivalDay: day.festivalDay,
+        dayLabel: day.dayLabel,
+        captureDate,
+        captureTimeDublin: record.captureTimeDublin,
+        mediaId: record.mediaId,
+        sourceGroup: record.sourceGroup,
+        fileNumber: record.fileNumber,
+        relativePath: record.currentRelativePath,
+        type: record.type,
+        durationSeconds: revision.durationSeconds,
+        orientation: revision.orientation,
+        currentRevisionId: revision.revisionId,
+        finderTags: record.finderTags.map(({ name }) => name).join('|')
+      };
+    });
+  await writeFile(join(outputDirectory, 'selection-queue.csv'), csv(
+    ['queueOrder', 'festivalDay', 'dayLabel', 'captureDate', 'captureTimeDublin', 'mediaId', 'sourceGroup', 'fileNumber', 'relativePath', 'type', 'durationSeconds', 'orientation', 'currentRevisionId', 'finderTags'],
+    selectionRows
+  ));
 
   const changeRows = result.changes.map((change) => {
     const record = result.registry.records.find(({ mediaId }) => mediaId === change.mediaId);
@@ -748,7 +971,7 @@ export async function writeRegistryOutputs({ registryPath, outputDirectory, resu
   ];
   await writeFile(join(outputDirectory, 'changes.csv'), csv(changeColumns, changeRows));
   await writeFile(join(outputDirectory, 'conflicts.csv'), csv(
-    ['type', 'relativePath', 'sourceGroup', 'fileNumber', 'candidateMediaIds'],
+    ['type', 'relativePath', 'sourceGroup', 'fileNumber', 'candidateMediaIds', 'message'],
     result.conflicts
   ));
   const historyRows = result.registry.records.flatMap((record) => record.events.map((event) => ({
@@ -760,14 +983,25 @@ export async function writeRegistryOutputs({ registryPath, outputDirectory, resu
     captureTimeDublin: record.captureTimeDublin,
     fromRelativePath: event.fromRelativePath,
     toRelativePath: event.toRelativePath,
-    revisionId: event.revisionId
+    revisionId: event.revisionId,
+    tagName: event.tagName,
+    tagColor: event.tagColor,
+    tagColorCode: event.tagColorCode
   }))).sort((a, b) => a.detectedAt.localeCompare(b.detectedAt) || a.mediaId.localeCompare(b.mediaId));
   await writeFile(join(outputDirectory, 'history.csv'), csv(
-    ['detectedAt', 'mediaId', 'type', 'sourceGroup', 'fileNumber', 'captureTimeDublin', 'fromRelativePath', 'toRelativePath', 'revisionId'],
+    ['detectedAt', 'mediaId', 'type', 'sourceGroup', 'fileNumber', 'captureTimeDublin', 'fromRelativePath', 'toRelativePath', 'revisionId', 'tagName', 'tagColor', 'tagColorCode'],
     historyRows
   ));
 
   const summary = result.summary;
+  const selectedByDay = new Map();
+  for (const row of selectionRows) {
+    const key = `${row.dayLabel} — ${row.captureDate}`;
+    selectedByDay.set(key, (selectedByDay.get(key) || 0) + 1);
+  }
+  const selectedBreakdown = selectedByDay.size
+    ? [...selectedByDay].map(([label, count]) => `  - ${label}: ${count}`).join('\n')
+    : '  - Пока ничего не отмечено';
   const report = `# Синхронизация исходных медиа Horizon\n\n` +
     `Проверено: ${summary.scannedAt}\n\n` +
     `Режим: **${summary.mode}**\n\n` +
@@ -784,9 +1018,16 @@ export async function writeRegistryOutputs({ registryPath, outputDirectory, resu
     `  - восстановлений прежней редакции: ${summary.restoredThisScan}\n` +
     `  - новых файлов: ${summary.newThisScan}\n` +
     `  - пропавших файлов: ${summary.missingThisScan}\n` +
+    `- Finder-теги прочитаны: ${summary.tagScannedFiles} файлов\n` +
+    `- Ошибок чтения Finder-тегов: ${summary.tagReadErrors}\n` +
+    `- Файлов с тегами: ${summary.taggedFiles}\n` +
+    `- В очереди «В работу»: ${summary.selectedForEdit}\n` +
+    `- Добавлено тегов в этом сканировании: ${summary.tagsAddedThisScan}\n` +
+    `- Снято тегов в этом сканировании: ${summary.tagsRemovedThisScan}\n` +
+    `- Очередь «В работу» по дням:\n${selectedBreakdown}\n` +
     `- Проигнорировано служебных/неподдерживаемых файлов: ${summary.ignoredFiles}\n\n` +
     `Сортировка timeline использует неизменяемую исходную дату съёмки в Europe/Dublin. ` +
-    `Дата пересохранения контейнера не заменяет дату съёмки.\n`;
+    `Дата пересохранения контейнера не заменяет дату съёмки. Лиловый Finder-тег означает «В работу».\n`;
   await writeFile(join(outputDirectory, 'REPORT-RU.md'), report);
 }
 
