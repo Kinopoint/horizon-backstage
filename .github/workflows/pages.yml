@@ -36,8 +36,8 @@ jobs:
         run: git diff --exit-code
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Confirm FFmpeg media tools
-        run: ffmpeg -version && ffprobe -version
+      - name: Install FFmpeg media tools
+        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
       - name: Run integration tests
         run: npm test
       - name: Verify release files
